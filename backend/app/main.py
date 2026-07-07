@@ -8,10 +8,11 @@ from app.models.habit import Habit
 from app.models.schedule import Schedule
 from app.models.learning_session import LearningSession
 from app.routers.habit import router as habit_router
+from app.routers.schedule import router as schedule_router
+from app.routers.learning import router as learning_router
 
 Task.metadata.create_all(bind=engine)
 User.metadata.create_all(bind=engine)
-
 Habit.metadata.create_all(bind=engine)
 Schedule.metadata.create_all(bind=engine)
 LearningSession.metadata.create_all(bind=engine)
@@ -25,6 +26,9 @@ app = FastAPI(
 app.include_router(task_router)
 app.include_router(auth_router)
 app.include_router(habit_router)
+app.include_router(schedule_router)
+app.include_router(learning_router)
+
 
 @app.get("/")
 def root():

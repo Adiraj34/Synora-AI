@@ -6,6 +6,7 @@ from app.database.database import Base
 
 
 class Schedule(Base):
+
     __tablename__ = "schedules"
 
     id = Column(
@@ -14,8 +15,14 @@ class Schedule(Base):
         index=True
     )
 
-    task_name = Column(String)
+    title = Column(String)
+
+    description = Column(String)
+
+    date = Column(String)
 
     start_time = Column(String)
 
     end_time = Column(String)
+
+    priority = Column(String)
