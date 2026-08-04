@@ -1,14 +1,14 @@
 from app.models.learning_session import LearningSession
 
 
-def create_learning_session(db, session):
+def create_session(db, session, current_user):
 
     new_session = LearningSession(
         subject=session.subject,
-        topic=session.topic,
         duration=session.duration,
-        session_date=session.session_date,
-        notes=session.notes
+        date=session.date,
+        notes=session.notes,
+        user_id=current_user.id
     )
 
     db.add(new_session)
@@ -18,24 +18,31 @@ def create_learning_session(db, session):
     return new_session
 
 
-def get_learning_sessions(db):
+def get_sessions(db, current_user):
 
-    return db.query(LearningSession).all()
+    return db.query(LearningSession).filter(
+        LearningSession.user_id == current_user.id
+    ).all()
 
 
-def update_learning_session(db, session_id, session):
+def update_session(
+    db,
+    session_id,
+    session,
+    current_user
+):
 
     existing = db.query(LearningSession).filter(
-        LearningSession.id == session_id
+        LearningSession.id == session_id,
+        LearningSession.user_id == current_user.id
     ).first()
 
     if existing is None:
         return None
 
     existing.subject = session.subject
-    existing.topic = session.topic
     existing.duration = session.duration
-    existing.session_date = session.session_date
+    existing.date = session.date
     existing.notes = session.notes
 
     db.commit()
@@ -44,10 +51,15 @@ def update_learning_session(db, session_id, session):
     return existing
 
 
-def delete_learning_session(db, session_id):
+def delete_session(
+    db,
+    session_id,
+    current_user
+):
 
     session = db.query(LearningSession).filter(
-        LearningSession.id == session_id
+        LearningSession.id == session_id,
+        LearningSession.user_id == current_user.id
     ).first()
 
     if session is None:

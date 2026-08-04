@@ -49,7 +49,13 @@ function HabitRing({ progress, color, size = 36 }: HabitRingProps) {
   );
 }
 
-export default function HabitProgressSection() {
+import { DashboardData } from "@/types/dashboard";
+interface HabitProgressSectionProps {
+  dashboard: DashboardData;
+}
+export default function HabitProgressSection({
+  dashboard,
+}: HabitProgressSectionProps) {
   const [habits, setHabits] = useState(initialHabits);
 
   const toggleHabit = (id: string) => {

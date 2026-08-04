@@ -73,62 +73,88 @@ function MetricCard({ title, value, subtitle, icon: Icon, trend, variant = 'defa
   );
 }
 
-const metrics: MetricCardProps[] = [
+import { DashboardData } from "@/types/dashboard";
+interface MetricsBentoGridProps {
+    dashboard: DashboardData;
+}
+export default function MetricsBentoGrid({
+    dashboard,
+}: MetricsBentoGridProps) {
+  const metrics: MetricCardProps[] = [
   {
-    id: 'metric-score',
-    title: 'AI Productivity Score',
-    value: '82',
-    subtitle: 'Updated 15 min ago · Top 18% of users',
-    detail: '↑ +7 pts from yesterday',
+    id: "metric-score",
+    title: "AI Productivity Score",
+    value: dashboard.score.toString(),
+    subtitle: "Updated just now",
+    detail: "Calculated from your activity",
     icon: Sparkles,
-    trend: { value: '+7 pts', positive: true },
-    variant: 'hero',
-    colSpan: 'md:col-span-2',
+    trend: {
+      value: `${dashboard.score}%`,
+      positive: dashboard.score >= 70,
+    },
+    variant: "hero",
+    colSpan: "md:col-span-2",
   },
+
   {
-    id: 'metric-tasks',
-    title: 'Tasks Completed',
-    value: '9/14',
-    subtitle: 'Today · 5 remaining',
+    id: "metric-tasks",
+    title: "Tasks Completed",
+    value: `${dashboard.tasks.completed}/${dashboard.tasks.total}`,
+    subtitle: `${dashboard.tasks.total - dashboard.tasks.completed} remaining`,
     icon: CheckSquare,
-    trend: { value: '64%', positive: true },
+    trend: {
+      value:
+        dashboard.tasks.total > 0
+          ? `${Math.round(
+              (dashboard.tasks.completed / dashboard.tasks.total) * 100
+            )}%`
+          : "0%",
+      positive: true,
+    },
   },
+
   {
-    id: 'metric-streak',
-    title: 'Habit Streak',
-    value: '14',
-    subtitle: 'Consecutive days · 🔥 On fire!',
+    id: "metric-streak",
+    title: "Habit Streak",
+    value: dashboard.habits.streak.toString(),
+    subtitle: "Current streak",
     icon: Flame,
-    trend: { value: '+1 day', positive: true },
+    trend: {
+      value: `${dashboard.habits.streak} days`,
+      positive: dashboard.habits.streak > 0,
+    },
   },
+
   {
-    id: 'metric-learning',
-    title: 'Learning Hours',
-    value: '11.5h',
-    subtitle: 'This week · Goal: 10h ✓',
+    id: "metric-learning",
+    title: "Learning Hours",
+    value: `${dashboard.learning.hours}h`,
+    subtitle: "Total learning",
     icon: BookOpen,
-    trend: { value: '+1.5h', positive: true },
+    trend: {
+      value: `${dashboard.learning.hours}h`,
+      positive: true,
+    },
   },
+
   {
-    id: 'metric-focus',
-    title: 'Focus Time Today',
-    value: '3h 20m',
-    subtitle: 'Deep work sessions · 2 blocks',
+    id: "metric-focus",
+    title: "Focus Time",
+    value: `${dashboard.learning.hours}h`,
+    subtitle: "Today's focus",
     icon: Clock,
-    trend: { value: '-40m', positive: false },
   },
+
   {
-    id: 'metric-deadlines',
-    title: 'Upcoming Deadlines',
-    value: '3',
-    subtitle: 'Due within 48 hours — review now',
+    id: "metric-deadlines",
+    title: "Upcoming Schedule",
+    value: dashboard.schedule.pending.toString(),
+    subtitle: "Pending events",
     icon: AlertTriangle,
-    variant: 'warning',
-    colSpan: 'md:col-span-2',
+    variant: "warning",
+    colSpan: "md:col-span-2",
   },
 ];
-
-export default function MetricsBentoGrid() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-4">
       {metrics.map(m => (

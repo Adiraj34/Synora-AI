@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Sparkles, CheckCircle2, Flame, BookOpen, Copy, Check, Zap, Brain,  } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
-import Icon from '@/components/ui/AppIcon';
-
+import api from "@/lib/api";
+import axios from "axios";
 
 type AuthMode = 'login' | 'signup';
 
@@ -23,11 +23,6 @@ interface SignupFormData {
   confirmPassword: string;
   terms: boolean;
 }
-
-const DEMO_CREDENTIALS = {
-  email: 'aryan.kumar@synoraai.app',
-  password: 'SynoraAI@2026',
-};
 
 const features = [
   { id: 'feat-score', icon: Sparkles, label: 'AI Productivity Score', desc: 'Daily composite score powered by your activity patterns', color: 'text-primary', bg: 'bg-primary/10' },
@@ -80,42 +75,88 @@ export default function SignUpLoginContent() {
   });
 
   const handleLogin = async (data: LoginFormData) => {
-    // BACKEND INTEGRATION: POST /api/auth/login with { email, password }
-    setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1200));
+  setIsLoading(true);
+  try {
+    const response = await api.post("/auth/login", {
+      email: data.email,
+      password: data.password,
+    });
+    localStorage.setItem(
+      "token",
+      response.data.access_token
+    );
+    toast.success("Login Successful 🎉");
+    router.push("/dashboard");
+  } catch (error) {
 
-    if (data.email === DEMO_CREDENTIALS.email && data.password === DEMO_CREDENTIALS.password) {
-      toast.success('Welcome back, Aryan! 👋', { description: 'Your AI Copilot is ready.' });
-      setTimeout(() => router.push('/dashboard'), 800);
-    } else {
+  loginForm.setError("email", {
+
+    message: "Invalid email or password",
+
+  });
+
+  if (axios.isAxiosError(error)) {
+
+    toast.error(error.response?.data?.detail || "Login failed");
+
+  } else {
+
+    toast.error("Something went wrong");
+
+  }
+
+} finally {
       setIsLoading(false);
-      loginForm.setError('email', {
-        message: 'Invalid credentials — use the demo accounts below to sign in',
-      });
     }
   };
 
-  const handleSignup = async (data: SignupFormData) => {
-    // BACKEND INTEGRATION: POST /api/auth/register with { name, email, password }
-    if (data.password !== data.confirmPassword) {
-      signupForm.setError('confirmPassword', { message: 'Passwords do not match' });
-      return;
-    }
-    setIsLoading(true);
-    await new Promise(r => setTimeout(r, 1400));
-    toast.success('Account created! Welcome to Synora AI 🎉');
-    setTimeout(() => router.push('/dashboard'), 800);
-  };
+ const handleSignup = async (data: SignupFormData) => {
 
-  const autofillDemo = () => {
-    if (mode === 'login') {
-      loginForm.setValue('email', DEMO_CREDENTIALS.email);
-      loginForm.setValue('password', DEMO_CREDENTIALS.password);
+  if (data.password !== data.confirmPassword) {
+
+    signupForm.setError("confirmPassword", {
+
+      message: "Passwords do not match",
+
+    });
+
+    return;
+
+  }
+
+  setIsLoading(true);
+
+  try {
+
+    await api.post("/auth/register", {
+
+      name: data.name,
+
+      email: data.email,
+
+      password: data.password,
+
+    });
+
+    toast.success("Account created successfully! Please sign in.");
+
+    switchMode("login");
+
+  } catch (error) {
+
+    if (axios.isAxiosError(error)) {
+
+      toast.error(error.response?.data?.detail || "Registration failed");
+
     } else {
-      signupForm.setValue('email', DEMO_CREDENTIALS.email);
-      signupForm.setValue('password', DEMO_CREDENTIALS.password);
+
+      toast.error("Something went wrong");
+
     }
-    toast.info('Demo credentials filled in');
+
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const switchMode = (newMode: AuthMode) => {
@@ -519,39 +560,6 @@ export default function SignUpLoginContent() {
               </button>
             </form>
           )}
-
-          {/* Demo credentials box */}
-          <div className="mt-5 p-4 rounded-xl border border-primary/20 bg-primary/4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Zap size={14} className="text-primary" />
-                <span className="text-xs font-700 text-primary uppercase tracking-wide">Demo Credentials</span>
-              </div>
-              <button
-                type="button"
-                onClick={autofillDemo}
-                className="text-xs font-600 text-primary hover:text-primary/80 transition-colors border border-primary/20 px-2 py-1 rounded-lg hover:bg-primary/5"
-              >
-                Autofill
-              </button>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between bg-card rounded-lg px-3 py-2 border border-border">
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Email</p>
-                  <p className="text-xs font-600 text-foreground font-mono truncate">{DEMO_CREDENTIALS.email}</p>
-                </div>
-                <CopyButton text={DEMO_CREDENTIALS.email} />
-              </div>
-              <div className="flex items-center justify-between bg-card rounded-lg px-3 py-2 border border-border">
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Password</p>
-                  <p className="text-xs font-600 text-foreground font-mono">{DEMO_CREDENTIALS.password}</p>
-                </div>
-                <CopyButton text={DEMO_CREDENTIALS.password} />
-              </div>
-            </div>
-          </div>
 
           {/* Switch mode link */}
           <p className="text-center text-sm text-muted-foreground mt-5">

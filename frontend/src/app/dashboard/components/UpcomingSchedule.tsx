@@ -21,13 +21,18 @@ const events: ScheduleEvent[] = [
   { id: 'evt-5', title: 'Sprint Planning', time: '2:00 PM', duration: '2h', attendees: 8, location: 'Main Hall', color: 'text-primary', colorBg: 'bg-primary', date: 'Jul 22' },
 ];
 
-export default function UpcomingSchedule() {
+import { DashboardData } from "@/types/dashboard";
+interface UpcomingScheduleProps {
+  dashboard: DashboardData;
+}
+export default function UpcomingSchedule({
+  dashboard,
+}: UpcomingScheduleProps) {
   const grouped = events.reduce<Record<string, ScheduleEvent[]>>((acc, evt) => {
     if (!acc[evt.date]) acc[evt.date] = [];
     acc[evt.date].push(evt);
     return acc;
   }, {});
-
   return (
     <div className="card-elevated p-5 flex flex-col h-full">
       <div className="flex items-center justify-between mb-4">

@@ -1,6 +1,13 @@
+from sqlalchemy import Boolean
 from sqlalchemy import Column
+from sqlalchemy import DateTime
+from sqlalchemy import ForeignKey
 from sqlalchemy import Integer
 from sqlalchemy import String
+
+from sqlalchemy.orm import relationship
+
+from datetime import datetime
 
 from app.database.database import Base
 
@@ -14,14 +21,38 @@ class Habit(Base):
         index=True
     )
 
-    name = Column(String)
+    title = Column(
+        String,
+        nullable=False
+    )
+
+    completed = Column(
+        Boolean,
+        default=False
+    )
 
     streak = Column(
         Integer,
         default=0
     )
 
-    completed = Column(
-        String,
-        default="No"
+    created_at = Column(
+        DateTime,
+        default=datetime.utcnow
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id")
+    )
+
+    owner = relationship(
+        "User",
+        back_populates="habits"
     )

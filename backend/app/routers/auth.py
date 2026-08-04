@@ -1,6 +1,12 @@
 from fastapi import APIRouter
 from fastapi import Depends
 from sqlalchemy.orm import Session
+from fastapi import HTTPException
+
+from app.dependencies import get_current_user
+from app.models.user import User
+
+
 
 from app.database.database import get_db
 from app.schemas.user import (
@@ -15,7 +21,7 @@ from app.services.auth_service import (
 )
 from app.utils.token import create_access_token
 
-router = APIRouter()
+router = APIRouter(prefix="/auth")
 
 
 @router.post(
@@ -52,9 +58,10 @@ def login(
     )
 
     if existing_user is None:
-        return {
-            "error": "Invalid credentials"
-        }
+        raise HTTPException(
+        status_code=401,
+        detail="Invalid credentials"
+        )
 
     access_token = create_access_token(
         data={
@@ -66,3 +73,18 @@ def login(
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+# -------------------------
+
+# Test Protected Route
+
+# -------------------------
+
+@router.get(
+    "/me",
+    response_model=UserResponse
+)
+def get_me(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user

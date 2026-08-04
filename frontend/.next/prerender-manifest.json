@@ -1,1 +1,11 @@
-{"version":4,"routes":{"/":{"experimentalBypassFor":[{"type":"header","key":"Next-Action"},{"type":"header","key":"content-type","value":"multipart/form-data;.*"}],"initialRevalidateSeconds":false,"srcRoute":"/","dataRoute":"/index.rsc"}},"dynamicRoutes":{},"notFoundRoutes":[],"preview":{"previewModeId":"4d9ed513de18976ce58a4fef60f59ee5","previewModeSigningKey":"55913d990f5e24b26190765541611eb43cd5320d8b26b1a2e61272231f52ff41","previewModeEncryptionKey":"acf69e9eba63a1ad23b8737604910def0e0ac07777917852545c9c9885295546"}}
+{
+  "version": 4,
+  "routes": {},
+  "dynamicRoutes": {},
+  "notFoundRoutes": [],
+  "preview": {
+    "previewModeId": "21d717d84a944020c44e0b179989cea7",
+    "previewModeSigningKey": "e59dd8ddb9af93b8b0e881138d342c53ffe4c2329b1ed660de0c30a7fb8d1564",
+    "previewModeEncryptionKey": "a57897798766ffae6dc956871d7f42376b05e67b6cc48acfe09c4a1a9cff680f"
+  }
+}

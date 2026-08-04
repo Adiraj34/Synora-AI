@@ -1,7 +1,7 @@
 from app.models.schedule import Schedule
 
 
-def create_schedule(db, schedule):
+def create_schedule(db, schedule, current_user):
 
     new_schedule = Schedule(
         title=schedule.title,
@@ -9,7 +9,7 @@ def create_schedule(db, schedule):
         date=schedule.date,
         start_time=schedule.start_time,
         end_time=schedule.end_time,
-        priority=schedule.priority
+        user_id=current_user.id
     )
 
     db.add(new_schedule)
@@ -19,37 +19,49 @@ def create_schedule(db, schedule):
     return new_schedule
 
 
-def get_schedules(db):
+def get_schedules(db, current_user):
 
-    return db.query(Schedule).all()
+    return db.query(Schedule).filter(
+        Schedule.user_id == current_user.id
+    ).all()
 
 
-def update_schedule(db, schedule_id, schedule):
+def update_schedule(
+    db,
+    schedule_id,
+    schedule,
+    current_user
+):
 
-    existing_schedule = db.query(Schedule).filter(
-        Schedule.id == schedule_id
+    existing = db.query(Schedule).filter(
+        Schedule.id == schedule_id,
+        Schedule.user_id == current_user.id
     ).first()
 
-    if existing_schedule is None:
+    if existing is None:
         return None
 
-    existing_schedule.title = schedule.title
-    existing_schedule.description = schedule.description
-    existing_schedule.date = schedule.date
-    existing_schedule.start_time = schedule.start_time
-    existing_schedule.end_time = schedule.end_time
-    existing_schedule.priority = schedule.priority
+    existing.title = schedule.title
+    existing.description = schedule.description
+    existing.date = schedule.date
+    existing.start_time = schedule.start_time
+    existing.end_time = schedule.end_time
 
     db.commit()
-    db.refresh(existing_schedule)
+    db.refresh(existing)
 
-    return existing_schedule
+    return existing
 
 
-def delete_schedule(db, schedule_id):
+def delete_schedule(
+    db,
+    schedule_id,
+    current_user
+):
 
     schedule = db.query(Schedule).filter(
-        Schedule.id == schedule_id
+        Schedule.id == schedule_id,
+        Schedule.user_id == current_user.id
     ).first()
 
     if schedule is None:
@@ -57,5 +69,27 @@ def delete_schedule(db, schedule_id):
 
     db.delete(schedule)
     db.commit()
+
+    return schedule
+
+
+def toggle_schedule(
+    db,
+    schedule_id,
+    current_user
+):
+
+    schedule = db.query(Schedule).filter(
+        Schedule.id == schedule_id,
+        Schedule.user_id == current_user.id
+    ).first()
+
+    if schedule is None:
+        return None
+
+    schedule.completed = not schedule.completed
+
+    db.commit()
+    db.refresh(schedule)
 
     return schedule

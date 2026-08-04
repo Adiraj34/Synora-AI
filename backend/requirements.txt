@@ -1,5 +1,15 @@
 fastapi
 uvicorn
-pydantic
 sqlalchemy
+pydantic
 psycopg2-binary
+
+passlib[bcrypt]
+bcrypt
+
+python-jose[cryptography]
+
+python-multipart
+
+email-validator
+python-dotenv
