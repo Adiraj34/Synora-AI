@@ -1,26 +1,11 @@
 'use client';
 import React from 'react';
+import { DashboardData } from "@/types/dashboard";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
 } from 'recharts';
 
-const data = [
-  { day: 'Jul 7', score: 68, focus: 2.5, tasks: 7 },
-  { day: 'Jul 8', score: 74, focus: 3.1, tasks: 9 },
-  { day: 'Jul 9', score: 71, focus: 2.8, tasks: 8 },
-  { day: 'Jul 10', score: 58, focus: 1.5, tasks: 4 },
-  { day: 'Jul 11', score: 62, focus: 1.8, tasks: 5 },
-  { day: 'Jul 12', score: 77, focus: 3.4, tasks: 10 },
-  { day: 'Jul 13', score: 80, focus: 3.8, tasks: 11 },
-  { day: 'Jul 14', score: 75, focus: 3.2, tasks: 9 },
-  { day: 'Jul 15', score: 69, focus: 2.4, tasks: 7 },
-  { day: 'Jul 16', score: 72, focus: 2.9, tasks: 8 },
-  { day: 'Jul 17', score: 78, focus: 3.5, tasks: 10 },
-  { day: 'Jul 18', score: 65, focus: 2.0, tasks: 6 },
-  { day: 'Jul 19', score: 76, focus: 3.3, tasks: 9 },
-  { day: 'Jul 20', score: 82, focus: 3.7, tasks: 11 },
-];
 
 interface TooltipPayload {
   name: string;
@@ -32,6 +17,10 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: TooltipPayload[];
   label?: string;
+}
+
+interface ProductivityChartInnerProps {
+  dashboard: DashboardData;
 }
 
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
@@ -52,7 +41,17 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   );
 }
 
-export default function ProductivityChartInner() {
+export default function ProductivityChartInner({
+  dashboard,
+}: ProductivityChartInnerProps) {
+
+  const data = [
+    {
+      metric: "Productivity",
+      score: dashboard.score,
+      tasks: dashboard.tasks.completed,
+    },
+  ];
   return (
     <ResponsiveContainer width="100%" height={220}>
       <AreaChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>

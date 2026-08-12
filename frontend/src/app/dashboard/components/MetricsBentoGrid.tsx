@@ -3,7 +3,6 @@ import React from 'react';
 import {
   Sparkles, CheckSquare, Flame, BookOpen, Clock, TrendingUp, TrendingDown, AlertTriangle,
 } from 'lucide-react';
-import Icon from '@/components/ui/AppIcon';
 
 
 // Grid plan: 6 cards → grid-cols-4
@@ -109,7 +108,7 @@ export default function MetricsBentoGrid({
               (dashboard.tasks.completed / dashboard.tasks.total) * 100
             )}%`
           : "0%",
-      positive: true,
+      positive: dashboard.tasks.completed > 0,
     },
   },
 
@@ -133,15 +132,15 @@ export default function MetricsBentoGrid({
     icon: BookOpen,
     trend: {
       value: `${dashboard.learning.hours}h`,
-      positive: true,
+      positive: dashboard.learning.hours > 0,
     },
   },
 
   {
     id: "metric-focus",
     title: "Focus Time",
-    value: `${dashboard.learning.hours}h`,
-    subtitle: "Today's focus",
+    value: "—",
+    subtitle: "Focus tracking coming soon",
     icon: Clock,
   },
 

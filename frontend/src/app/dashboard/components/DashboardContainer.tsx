@@ -82,7 +82,7 @@ export default function DashboardContent() {
 
         <div className="lg:col-span-2">
 
-          <ProductivityChart />
+          <ProductivityChart dashboard={dashboard}/>
 
         </div>
 

@@ -1,5 +1,16 @@
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, {
+  useState,
+  useMemo,
+  useEffect
+} from 'react';
+import {
+  getTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+  toggleTask,
+} from '@/services/task.service';
 import { Plus, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import TaskFiltersBar from './TaskFiltersBar';
@@ -12,49 +23,62 @@ export type TaskPriority = 'critical' | 'high' | 'medium' | 'low';
 export type TaskStatus = 'todo' | 'inprogress' | 'completed' | 'blocked';
 
 export interface Task {
-  id: string;
+  id: number;
   title: string;
-  description: string;
-  priority: TaskPriority;
-  status: TaskStatus;
-  dueDate: string;
+  description: string | null;
+  priority: 'critical' | 'high' | 'medium' | 'low';
+  status: 'todo' | 'inprogress' | 'completed' | 'blocked';
+  due_date: string | null;
   tags: string[];
-  estimatedTime: string;
+  estimated_time: string | null;
   progress: number;
-  project: string;
-  createdAt: string;
+  project: string | null;
+  completed: boolean;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
-const initialTasks: Task[] = [
-  { id: 'task-001', title: 'Complete Q3 Product Roadmap', description: 'Define features, timelines, and success metrics for Q3 product cycle', priority: 'critical', status: 'inprogress', dueDate: 'Jul 20, 2026', tags: ['Product', 'Strategy'], estimatedTime: '3h', progress: 65, project: 'Product', createdAt: 'Jul 15, 2026' },
-  { id: 'task-002', title: 'API Integration Review', description: 'Review and finalize the REST API endpoints for the mobile app', priority: 'high', status: 'inprogress', dueDate: 'Jul 20, 2026', tags: ['Engineering', 'API'], estimatedTime: '1.5h', progress: 40, project: 'Engineering', createdAt: 'Jul 16, 2026' },
-  { id: 'task-003', title: 'Design System Handoff', description: 'Prepare Figma components and documentation for engineering handoff', priority: 'high', status: 'todo', dueDate: 'Jul 21, 2026', tags: ['Design', 'Figma'], estimatedTime: '2h', progress: 0, project: 'Design', createdAt: 'Jul 14, 2026' },
-  { id: 'task-004', title: 'Weekly Progress Report', description: 'Compile metrics and write summary for team weekly report', priority: 'medium', status: 'todo', dueDate: 'Jul 21, 2026', tags: ['Reporting'], estimatedTime: '45m', progress: 0, project: 'Operations', createdAt: 'Jul 18, 2026' },
-  { id: 'task-005', title: 'Refactor Auth Module', description: 'Clean up legacy authentication code and add proper error handling', priority: 'medium', status: 'todo', dueDate: 'Jul 22, 2026', tags: ['Engineering', 'Refactor'], estimatedTime: '4h', progress: 0, project: 'Engineering', createdAt: 'Jul 17, 2026' },
-  { id: 'task-006', title: 'User Research Synthesis', description: 'Analyze 12 user interviews and extract key themes for product decisions', priority: 'high', status: 'completed', dueDate: 'Jul 19, 2026', tags: ['Research', 'UX'], estimatedTime: '2.5h', progress: 100, project: 'Product', createdAt: 'Jul 12, 2026' },
-  { id: 'task-007', title: 'Set Up CI/CD Pipeline', description: 'Configure GitHub Actions for automated testing and deployment', priority: 'medium', status: 'blocked', dueDate: 'Jul 23, 2026', tags: ['DevOps', 'Engineering'], estimatedTime: '3h', progress: 20, project: 'Engineering', createdAt: 'Jul 16, 2026' },
-  { id: 'task-008', title: 'Onboarding Flow Redesign', description: 'Redesign the 5-step onboarding experience based on drop-off data', priority: 'critical', status: 'inprogress', dueDate: 'Jul 24, 2026', tags: ['Design', 'UX', 'Product'], estimatedTime: '6h', progress: 30, project: 'Product', createdAt: 'Jul 13, 2026' },
-  { id: 'task-009', title: 'Write Unit Tests for Core Services', description: 'Achieve 80%+ test coverage for task, habit, and learning modules', priority: 'low', status: 'todo', dueDate: 'Jul 25, 2026', tags: ['Engineering', 'Testing'], estimatedTime: '5h', progress: 0, project: 'Engineering', createdAt: 'Jul 18, 2026' },
-  { id: 'task-010', title: 'Prepare Investor Update Deck', description: 'Monthly investor update with key metrics, milestones, and asks', priority: 'high', status: 'completed', dueDate: 'Jul 18, 2026', tags: ['Business', 'Strategy'], estimatedTime: '2h', progress: 100, project: 'Business', createdAt: 'Jul 10, 2026' },
-  { id: 'task-011', title: 'Mobile App Performance Audit', description: 'Profile and fix performance bottlenecks in the React Native app', priority: 'medium', status: 'todo', dueDate: 'Jul 26, 2026', tags: ['Mobile', 'Engineering'], estimatedTime: '3h', progress: 0, project: 'Engineering', createdAt: 'Jul 19, 2026' },
-  { id: 'task-012', title: 'Content Calendar for August', description: 'Plan blog posts, social content, and email campaigns for August', priority: 'low', status: 'todo', dueDate: 'Jul 28, 2026', tags: ['Marketing', 'Content'], estimatedTime: '1.5h', progress: 0, project: 'Marketing', createdAt: 'Jul 19, 2026' },
-];
 
 export default function TaskManagementContent() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+  const loadTasks = async () => {
+    try {
+      const data = await getTasks();
+      setTasks(data);
+    } catch (error) {
+      console.error(
+        "Failed to load tasks:",
+        error
+      );
+      toast.error(
+        "Failed to load tasks"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+  loadTasks();
+}, []);
   const [search, setSearch] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterProject, setFilterProject] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('dueDate');
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const projects = useMemo(() => {
-    const set = new Set(tasks.map(t => t.project));
-    return Array.from(set);
-  }, [tasks]);
+  const set = new Set(
+    tasks
+      .map(t => t.project)
+      .filter(Boolean)
+  );
+  return Array.from(set) as string[];
+}, [tasks]);
+
 
   const filteredTasks = useMemo(() => {
     let result = tasks;
@@ -62,8 +86,10 @@ export default function TaskManagementContent() {
       const q = search.toLowerCase();
       result = result.filter(t =>
         t.title.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.tags.some(tag => tag.toLowerCase().includes(q))
+        (t.description ?? "").toLowerCase().includes(q) ||
+        t.tags.some(tag =>
+          tag.toLowerCase().includes(q)
+        )
       );
     }
     if (filterPriority !== 'all') result = result.filter(t => t.priority === filterPriority);
@@ -77,48 +103,206 @@ export default function TaskManagementContent() {
       }
       if (sortBy === 'status') return a.status.localeCompare(b.status);
       if (sortBy === 'title') return a.title.localeCompare(b.title);
-      return a.dueDate.localeCompare(b.dueDate);
-    });
+      return (a.due_date || "").localeCompare(b.due_date || "");});
   }, [tasks, search, filterPriority, filterStatus, filterProject, sortBy]);
 
-  const handleToggleComplete = (id: string) => {
-    setTasks(prev => prev.map(t => {
-      if (t.id !== id) return t;
-      const newStatus = t.status === 'completed' ? 'todo' : 'completed';
-      const newProgress = newStatus === 'completed' ? 100 : 0;
-      if (newStatus === 'completed') toast.success(`Task completed! 🎉 "${t.title}"`);
-      return { ...t, status: newStatus, progress: newProgress };
-    }));
+  const handleToggleComplete = async (
+    id: number
+  ) => {
+    try {
+      const updatedTask = await toggleTask(id);
+      setTasks(prev =>
+        prev.map(task =>
+          task.id === id
+            ? updatedTask
+            : task
+        )
+      );
+      if (updatedTask.completed) {
+        toast.success(
+          `Task completed! 🎉 "${updatedTask.title}"`
+        );
+      } else {
+        toast.success(
+          `"${updatedTask.title}" marked as incomplete`
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Failed to toggle task:",
+        error
+      );
+      toast.error(
+        "Failed to update task"
+      );
+    }
   };
 
-  const handleDeleteTask = (id: string) => {
-    const task = tasks.find(t => t.id === id);
-    setTasks(prev => prev.filter(t => t.id !== id));
-    setSelectedIds(prev => { const s = new Set(prev); s.delete(id); return s; });
-    if (task) toast.success(`"${task.title}" deleted`);
+  const handleDeleteTask = async (
+    id: number
+  ) => {
+    const task = tasks.find(
+      t => t.id === id
+    );
+    try {
+      await deleteTask(id);
+      setTasks(prev =>
+        prev.filter(t => t.id !== id)
+      );
+      setSelectedIds(prev => {
+        const updated = new Set(prev);
+        updated.delete(id);
+        return updated;
+      });
+      if (task) {
+        toast.success(
+          `"${task.title}" deleted`
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Failed to delete task:",
+        error
+      );
+      toast.error(
+        "Failed to delete task"
+      );
+    }
   };
 
-  const handleStatusChange = (id: string, status: TaskStatus) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, status, progress: status === 'completed' ? 100 : t.progress } : t));
-    toast.success('Task status updated');
+  const handleStatusChange = (
+    id: number,
+    status: TaskStatus
+  ) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === id
+          ? {
+              ...task,
+              status,
+              completed:
+                status === "completed",
+              progress:
+                status === "completed"
+                  ? 100
+                  : task.progress,
+            }
+          : task
+      )
+    );
+
+    toast.success(
+      "Task status updated"
+    );
   };
 
-  const handleAddTask = (newTask: Task) => {
-    setTasks(prev => [newTask, ...prev]);
-    toast.success(`Task "${newTask.title}" created`);
+  const handleAddTask = async (taskData: {
+    title: string;
+    description: string;
+    priority: TaskPriority;
+    status: TaskStatus;
+    due_date: string | null;
+    estimated_time: string | null;
+    project: string | null;
+    tags: string[];
+    progress: number;
+  }) => {
+    try {
+      const createdTask = await createTask(taskData);
+      setTasks(prev => [
+        createdTask,
+        ...prev
+      ]);
+      toast.success(
+        `Task "${createdTask.title}" created`
+      );
+      setAddModalOpen(false);
+    } catch (error) {
+      console.error(
+        "Failed to create task:",
+        error
+      );
+      toast.error(
+        "Failed to create task"
+      );
+    }
   };
 
-  const handleEditTask = (updated: Task) => {
-    setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
-    setEditingTask(null);
-    toast.success('Task updated');
+  const handleEditTask = async (taskData: {
+    title: string;
+    description: string;
+    priority: TaskPriority;
+    status: TaskStatus;
+    due_date: string | null;
+    estimated_time: string | null;
+    project: string | null;
+    tags: string[];
+    progress: number;
+  }) => {
+    if (!editingTask) return;
+    try {
+      const updatedTask = await updateTask(
+        editingTask.id,
+        taskData
+      );
+      setTasks(prev =>
+        prev.map(task =>
+          task.id === updatedTask.id
+            ? updatedTask
+            : task
+        )
+      );
+      setEditingTask(null);
+      setAddModalOpen(false);
+      toast.success(
+        `Task "${updatedTask.title}" updated`
+      );
+    } catch (error) {
+      console.error(
+        "Failed to update task:",
+        error
+      );
+      toast.error(
+        "Failed to update task"
+      );
+    }
   };
 
-  const handleBulkDelete = () => {
-    const count = selectedIds.size;
-    setTasks(prev => prev.filter(t => !selectedIds.has(t.id)));
-    setSelectedIds(new Set());
-    toast.success(`${count} task${count > 1 ? 's' : ''} deleted`);
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+
+    if (ids.length === 0) {
+      return;
+    }
+    try {
+      await Promise.all(
+        ids.map(id => deleteTask(id))
+      );
+
+      setTasks(prev =>
+        prev.filter(
+          task => !selectedIds.has(task.id)
+        )
+      );
+
+      setSelectedIds(new Set());
+
+      toast.success(
+        `${ids.length} task${
+          ids.length > 1 ? "s" : ""
+        } deleted`
+      );
+
+    } catch (error) {
+      console.error(
+        "Failed to delete tasks:",
+        error
+      );
+
+      toast.error(
+        "Failed to delete selected tasks"
+      );
+    }
   };
 
   const handleBulkStatusChange = (status: TaskStatus) => {
@@ -136,13 +320,23 @@ export default function TaskManagementContent() {
     }
   };
 
-  const handleToggleSelect = (id: string) => {
+  const handleToggleSelect = (id: number) => {
     setSelectedIds(prev => {
       const s = new Set(prev);
       if (s.has(id)) s.delete(id); else s.add(id);
       return s;
     });
   };
+
+if (loading) {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <p className="text-sm text-muted-foreground">
+        Loading tasks...
+      </p>
+    </div>
+  );
+}
 
   return (
     <div className="space-y-5 animate-fade-in">

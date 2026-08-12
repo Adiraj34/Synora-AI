@@ -7,12 +7,12 @@ import EmptyState from '@/components/ui/EmptyState';
 
 interface TaskListProps {
   tasks: Task[];
-  selectedIds: Set<string>;
-  onToggleSelect: (id: string) => void;
+  selectedIds: Set<number>;
+  onToggleSelect: (id: number) => void;
   onSelectAll: () => void;
-  onToggleComplete: (id: string) => void;
-  onDelete: (id: string) => void;
-  onStatusChange: (id: string, status: TaskStatus) => void;
+  onToggleComplete: (id: number) => void;
+  onDelete: (id: number) => void;
+  onStatusChange: (id: number, status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   allSelected: boolean;
 }

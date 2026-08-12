@@ -5,7 +5,9 @@ from sqlalchemy import Boolean
 from sqlalchemy import Date
 from sqlalchemy import DateTime
 from sqlalchemy import ForeignKey
+
 from sqlalchemy.orm import relationship
+
 from datetime import datetime
 
 from app.database.database import Base
@@ -57,4 +59,4 @@ class Schedule(Base):
     owner = relationship(
         "User",
         back_populates="schedules"
-    )   
+    )

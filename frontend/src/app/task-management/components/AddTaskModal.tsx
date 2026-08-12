@@ -5,10 +5,22 @@ import Modal from '@/components/ui/Modal';
 import { Task, TaskPriority, TaskStatus } from './TaskManagementContent';
 import { Sparkles } from 'lucide-react';
 
+interface TaskSubmitData {
+  title: string;
+  description: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  due_date: string | null;
+  estimated_time: string | null;
+  project: string | null;
+  tags: string[];
+  progress: number;
+}
+
 interface AddTaskModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (task: Task) => void;
+  onSubmit: (task: TaskSubmitData) => void;
   editingTask: Task | null;
   existingProjects: string[];
 }
@@ -26,7 +38,18 @@ interface TaskFormData {
   progress: number;
 }
 
-let taskCounter = 100;
+interface TaskSubmitData {
+  title: string;
+  description: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  due_date: string | null;
+  estimated_time: string | null;
+  project: string | null;
+  tags: string[];
+  progress: number;
+}
+
 
 export default function AddTaskModal({ open, onClose, onSubmit, editingTask, existingProjects }: AddTaskModalProps) {
   const [isLoading, setIsLoading] = React.useState(false);
@@ -58,12 +81,12 @@ export default function AddTaskModal({ open, onClose, onSubmit, editingTask, exi
     if (editingTask) {
       reset({
         title: editingTask.title,
-        description: editingTask.description,
+        description: editingTask.description ?? '',
         priority: editingTask.priority,
         status: editingTask.status,
-        dueDate: editingTask.dueDate,
-        estimatedTime: editingTask.estimatedTime,
-        project: editingTask.project,
+        dueDate: editingTask.due_date ?? '',
+        estimatedTime: editingTask.estimated_time ?? '',
+        project: editingTask.project ?? '',
         newProject: '',
         tags: editingTask.tags.join(', '),
         progress: editingTask.progress,
@@ -85,44 +108,34 @@ export default function AddTaskModal({ open, onClose, onSubmit, editingTask, exi
   }, [editingTask, open, reset, existingProjects]);
 
   const onFormSubmit = async (data: TaskFormData) => {
-    // BACKEND INTEGRATION: POST /api/tasks or PUT /api/tasks/:id
     setIsLoading(true);
-    await new Promise(r => setTimeout(r, 600));
-    setIsLoading(false);
 
-    const projectName = data.project === '__new__' ? data.newProject.trim() : data.project;
-    const tags = data.tags.split(',').map(t => t.trim()).filter(Boolean);
+    try {
+      const projectName =
+        data.project === '__new__'
+          ? data.newProject.trim()
+          : data.project;
 
-    if (editingTask) {
+      const tags = data.tags
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+
       onSubmit({
-        ...editingTask,
         title: data.title,
-        description: data.description,
+        description: data.description || '',
         priority: data.priority,
         status: data.status,
-        dueDate: data.dueDate,
-        estimatedTime: data.estimatedTime,
-        project: projectName,
+        due_date: data.dueDate || null,
+        estimated_time: data.estimatedTime || null,
+        project: projectName || null,
         tags,
         progress: data.progress,
       });
-    } else {
-      taskCounter += 1;
-      onSubmit({
-        id: `task-${String(taskCounter).padStart(3, '0')}`,
-        title: data.title,
-        description: data.description,
-        priority: data.priority,
-        status: data.status,
-        dueDate: data.dueDate,
-        estimatedTime: data.estimatedTime,
-        project: projectName,
-        tags,
-        progress: data.progress,
-        createdAt: 'Jul 20, 2026',
-      });
+
+    } finally {
+      setIsLoading(false);
     }
-    onClose();
   };
 
   return (

@@ -1,8 +1,0 @@
-{
-  "app/dashboard/components/ProductivityChart.tsx -> ./ProductivityChartCard": {
-    "id": "app/dashboard/components/ProductivityChart.tsx -> ./ProductivityChartCard",
-    "files": [
-      "static/chunks/_app-pages-browser_src_app_dashboard_components_ProductivityChartCard_tsx.js"
-    ]
-  }
-}

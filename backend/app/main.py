@@ -12,7 +12,8 @@ from app.routers.habit import router as habit_router
 from app.routers.schedule import router as schedule_router
 from app.routers.learning import router as learning_router
 from app.routers.dashboard import router as dashboard_router
-
+from app.routers.daily_plan import router as daily_plan_router
+from app.routers import insights
 
 Task.metadata.create_all(bind=engine)
 User.metadata.create_all(bind=engine)
@@ -42,7 +43,8 @@ app.include_router(habit_router)
 app.include_router(schedule_router)
 app.include_router(learning_router)
 app.include_router(dashboard_router)
-
+app.include_router(daily_plan_router)
+app.include_router(insights.router)
 
 @app.get("/")
 def root():

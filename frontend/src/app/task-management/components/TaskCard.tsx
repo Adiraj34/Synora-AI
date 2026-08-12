@@ -48,8 +48,7 @@ export default function TaskCard({
   const isCompleted = task.status === 'completed';
   const priorityInfo = priorityMap[task.priority];
   const statusInfo = statusMap[task.status];
-
-  const isOverdue = !isCompleted && new Date(task.dueDate) < new Date('2026-07-20');
+  const isOverdue = !isCompleted && task.due_date !== null && new Date(task.due_date) < new Date();
 
   return (
     <div
@@ -211,13 +210,13 @@ export default function TaskCard({
             {/* Due date */}
             <div className={`flex items-center gap-1 text-xs font-500 ${isOverdue && !isCompleted ? 'text-red-500' : 'text-muted-foreground'}`}>
               <Calendar size={12} />
-              {task.dueDate}
+              {task.due_date}
             </div>
 
             {/* Time estimate */}
             <div className="flex items-center gap-1 text-xs text-muted-foreground font-500">
               <Clock size={12} />
-              {task.estimatedTime}
+              {task.estimated_time ?? '--'}
             </div>
 
             {/* Project */}
