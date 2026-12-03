@@ -6,13 +6,14 @@ import Modal from "@/components/ui/Modal";
 import {
   createSchedule,
   ScheduleCreate,
+  Schedule,
 } from "@/services/schedule.service";
 import { toast } from "sonner";
 
 interface AddScheduleModalProps {
   open: boolean;
   onClose: () => void;
-  onCreated: (schedule: any) => void;
+  onCreated: (schedule: Schedule) => void;
 }
 
 interface ScheduleFormData {

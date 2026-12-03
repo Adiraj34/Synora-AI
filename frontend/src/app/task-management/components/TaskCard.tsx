@@ -14,6 +14,7 @@ interface TaskCardProps {
   onDelete: () => void;
   onStatusChange: (status: TaskStatus) => void;
   onEdit: () => void;
+  onUpdateProgress: () => void;
 }
 
 const priorityMap: Record<TaskPriority, { variant: 'critical' | 'high' | 'medium' | 'low'; dot: string }> = {
@@ -38,8 +39,8 @@ const statusOptions: { id: string; value: TaskStatus; label: string }[] = [
 ];
 
 export default function TaskCard({
-  task, selected, onToggleSelect, onToggleComplete,
-  onDelete, onStatusChange, onEdit,
+  task,selected,onToggleSelect,onToggleComplete,
+  onDelete,onStatusChange,onEdit,onUpdateProgress,
 }: TaskCardProps) {
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -236,21 +237,61 @@ export default function TaskCard({
             )}
           </div>
 
-          {/* Progress bar — only for in-progress tasks */}
-          {task.status === 'inprogress' && task.progress > 0 && (
-            <div className="mt-2.5">
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground">Progress</span>
-                <span className="font-600 text-foreground">{task.progress}%</span>
-              </div>
-              <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full progress-bar-fill bg-gradient-to-r from-primary to-secondary"
-                  style={{ width: `${task.progress}%` }}
-                />
-              </div>
-            </div>
-          )}
+          {/* Progress */}
+
+{task.status === 'inprogress' && (
+
+  <div className="mt-2.5">
+
+    <div className="flex items-center justify-between mb-1.5">
+
+      <div className="flex items-center gap-2">
+
+        <span className="text-xs text-muted-foreground">
+
+          Progress
+
+        </span>
+
+        <span className="text-xs font-600 text-foreground">
+
+          {task.progress}%
+
+        </span>
+
+      </div>
+
+      <button
+
+        type="button"
+
+        onClick={onUpdateProgress}
+
+        className="text-xs font-600 text-primary hover:underline"
+
+      >
+
+        Update Progress
+
+      </button>
+
+    </div>
+
+    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+
+      <div
+
+        className="h-full rounded-full progress-bar-fill bg-gradient-to-r from-primary to-secondary"
+
+        style={{ width: `${task.progress}%` }}
+
+      />
+
+    </div>
+
+  </div>
+
+)}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import AppLogo from './ui/AppLogo';
+import { logout } from '@/lib/auth';
 import {
   LayoutDashboard,
   CheckSquare,
@@ -29,7 +30,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { id: 'nav-dashboard', label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
-  { id: 'nav-tasks', label: 'Tasks', icon: CheckSquare, href: '/task-management', badge: 5 },
+  { id: 'nav-tasks', label: 'Tasks', icon: CheckSquare, href: '/task-management' },
   { id: 'nav-habits', label: 'Habit Tracker', icon: Flame, href: '/dashboard' },
   { id: 'nav-schedule', label: 'Schedule', icon: Calendar, href: '/dashboard' },
   { id: 'nav-learning', label: 'Learning Tracker', icon: BookOpen, href: '/dashboard' },
@@ -46,6 +47,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   onMobileClose: () => void;
   activeRoute: string;
+  taskCount: number;
 }
 
 export default function Sidebar({
@@ -54,12 +56,24 @@ export default function Sidebar({
   onToggleCollapse,
   onMobileClose,
   activeRoute,
-}: SidebarProps) {
-  const isActive = (href: string) => {
-    if (href === '/dashboard' && activeRoute === '/dashboard') return true;
-    if (href === '/task-management' && activeRoute === '/task-management') return true;
-    return false;
-  };
+  taskCount,
+}: SidebarProps)  {
+  console.log("SIDEBAR COMPONENT DEBUG", {
+  activeRoute,
+  taskCount,
+});
+const isActive = (item: NavItem) => {
+  switch (item.id) {
+    case 'nav-dashboard':
+      return activeRoute === '/dashboard';
+
+    case 'nav-tasks':
+      return activeRoute === '/task-management';
+
+    default:
+      return false;
+  }
+};
 
   return (
     <>
@@ -96,7 +110,7 @@ export default function Sidebar({
         <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto scrollbar-thin">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = isActive(item);
             return (
               <Link
                 key={item.id}
@@ -112,20 +126,22 @@ export default function Sidebar({
                 {!collapsed && (
                   <>
                     <span className="flex-1 truncate">{item.label}</span>
-                    {item.badge !== undefined && (
+                    {item.id === 'nav-tasks' && (
                       <span className="text-xs font-600 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 min-w-[20px] text-center">
-                        {item.badge}
+                        {taskCount}
                       </span>
                     )}
                   </>
                 )}
-                {collapsed && item.badge !== undefined && (
+                {collapsed && item.id === 'nav-tasks' && taskCount > 0 && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full" />
                 )}
                 {collapsed && (
                   <div className="absolute left-full ml-2 px-2 py-1 bg-foreground text-background text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
                     {item.label}
-                    {item.badge !== undefined && <span className="ml-1 text-primary">({item.badge})</span>}
+                    {item.id === 'nav-tasks' && (
+                      <span className="ml-1 text-primary">({taskCount})</span>
+                    )}
                   </div>
                 )}
               </Link>
@@ -156,9 +172,10 @@ export default function Sidebar({
           })}
 
           {/* Logout */}
-          <Link
-            href="/"
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 text-red-500 hover:bg-red-50 transition-colors group relative ${collapsed ? 'justify-center' : ''}`}
+         <button
+            type="button"
+            onClick={logout}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 text-red-500 hover:bg-red-50 transition-colors group relative ${collapsed ? 'justify-center' : ''}`}
             title={collapsed ? 'Logout' : undefined}
           >
             <LogOut size={18} />
@@ -168,7 +185,7 @@ export default function Sidebar({
                 Logout
               </div>
             )}
-          </Link>
+          </button>
 
           {/* Collapse toggle */}
           <button
@@ -210,7 +227,7 @@ export default function Sidebar({
         <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = isActive(item);
             return (
               <Link
                 key={`mobile-${item.id}`}
@@ -223,9 +240,9 @@ export default function Sidebar({
               >
                 <Icon size={18} className={active ? 'text-primary' : ''} />
                 <span className="flex-1">{item.label}</span>
-                {item.badge !== undefined && (
+                {item.id === 'nav-tasks' && (
                   <span className="text-xs font-600 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 min-w-[20px] text-center">
-                    {item.badge}
+                    {taskCount}
                   </span>
                 )}
               </Link>
@@ -248,13 +265,14 @@ export default function Sidebar({
               </Link>
             );
           })}
-          <Link
-            href="/"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 text-red-500 hover:bg-red-50 transition-colors"
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 text-red-500 hover:bg-red-50 transition-colors"
           >
             <LogOut size={18} />
             <span>Logout</span>
-          </Link>
+          </button>
         </div>
       </aside>
     </>

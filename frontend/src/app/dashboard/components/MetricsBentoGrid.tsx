@@ -81,60 +81,45 @@ export default function MetricsBentoGrid({
 }: MetricsBentoGridProps) {
   const metrics: MetricCardProps[] = [
   {
-    id: "metric-score",
-    title: "AI Productivity Score",
-    value: dashboard.score.toString(),
-    subtitle: "Updated just now",
-    detail: "Calculated from your activity",
-    icon: Sparkles,
-    trend: {
-      value: `${dashboard.score}%`,
-      positive: dashboard.score >= 70,
-    },
-    variant: "hero",
-    colSpan: "md:col-span-2",
-  },
+  id: "metric-score",
+  title: "AI Productivity Score",
+  value: dashboard.score.toString(),
+  subtitle: "Current productivity score",
+  detail: "Calculated from your activity",
+  icon: Sparkles,
+  variant: "hero",
+  colSpan: "md:col-span-2",
+},
 
   {
-    id: "metric-tasks",
-    title: "Tasks Completed",
-    value: `${dashboard.tasks.completed}/${dashboard.tasks.total}`,
-    subtitle: `${dashboard.tasks.total - dashboard.tasks.completed} remaining`,
-    icon: CheckSquare,
-    trend: {
-      value:
-        dashboard.tasks.total > 0
-          ? `${Math.round(
-              (dashboard.tasks.completed / dashboard.tasks.total) * 100
-            )}%`
-          : "0%",
-      positive: dashboard.tasks.completed > 0,
-    },
-  },
+  id: "metric-tasks",
+  title: "Tasks Completed",
+  value: `${dashboard.tasks.completed}/${dashboard.tasks.total}`,
+  subtitle: `${dashboard.tasks.total - dashboard.tasks.completed} remaining`,
+  icon: CheckSquare,
+  detail:
+    dashboard.tasks.total > 0
+      ? `${Math.round(
+          (dashboard.tasks.completed / dashboard.tasks.total) * 100
+        )}% completion rate`
+      : "No tasks created yet",
+},
 
   {
-    id: "metric-streak",
-    title: "Habit Streak",
-    value: dashboard.habits.streak.toString(),
-    subtitle: "Current streak",
-    icon: Flame,
-    trend: {
-      value: `${dashboard.habits.streak} days`,
-      positive: dashboard.habits.streak > 0,
-    },
-  },
+  id: "metric-streak",
+  title: "Habit Streak",
+  value: dashboard.habits.streak.toString(),
+  subtitle: "Consecutive days",
+  icon: Flame,
+},
 
-  {
-    id: "metric-learning",
-    title: "Learning Hours",
-    value: `${dashboard.learning.hours}h`,
-    subtitle: "Total learning",
-    icon: BookOpen,
-    trend: {
-      value: `${dashboard.learning.hours}h`,
-      positive: dashboard.learning.hours > 0,
-    },
-  },
+{
+  id: "metric-learning",
+  title: "Learning Hours",
+  value: `${dashboard.learning.hours}h`,
+  subtitle: "Total learning",
+  icon: BookOpen,
+},
 
   {
     id: "metric-focus",

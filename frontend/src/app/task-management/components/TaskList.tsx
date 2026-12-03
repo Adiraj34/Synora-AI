@@ -14,12 +14,14 @@ interface TaskListProps {
   onDelete: (id: number) => void;
   onStatusChange: (id: number, status: TaskStatus) => void;
   onEdit: (task: Task) => void;
+  onUpdateProgress: (task: Task) => void;
   allSelected: boolean;
+
 }
 
 export default function TaskList({
   tasks, selectedIds, onToggleSelect, onSelectAll,
-  onToggleComplete, onDelete, onStatusChange, onEdit, allSelected,
+  onToggleComplete, onDelete, onStatusChange, onEdit,onUpdateProgress, allSelected,
 }: TaskListProps) {
   if (tasks.length === 0) {
     return (
@@ -64,6 +66,7 @@ export default function TaskList({
           onDelete={() => onDelete(task.id)}
           onStatusChange={(status) => onStatusChange(task.id, status)}
           onEdit={() => onEdit(task)}
+          onUpdateProgress={() => onUpdateProgress(task)}
         />
       ))}
     </div>

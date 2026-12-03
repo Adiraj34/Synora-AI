@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import AddScheduleModal from "./AddScheduleModal";
 
 import { DashboardData } from "@/types/dashboard";
+import { useDashboard } from "@/context/DashboardContext";
 import {
   getSchedules,
   Schedule,
@@ -16,24 +17,31 @@ import {
 
 interface UpcomingScheduleProps {
   dashboard: DashboardData;
+  addModalOpen: boolean;
+  onOpenAddModal: () => void;
+  onCloseAddModal: () => void;
 }
 
 export default function UpcomingSchedule({
   dashboard,
+  addModalOpen,
+  onOpenAddModal,
+  onCloseAddModal,
 }: UpcomingScheduleProps) {
 
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [addModalOpen, setAddModalOpen] =
-    useState(false);
+  const { refreshDashboard } = useDashboard();
   const handleScheduleCreated = (
-    schedule: Schedule
-  ) => {
-    setSchedules(prev => [
-      ...prev,
-      schedule,
-    ]);
-  };
+  schedule: Schedule
+) => {
+  setSchedules(prev => [
+    ...prev.filter(item => item.id !== schedule.id),
+    schedule,
+  ]);
+
+  void refreshDashboard();
+};
 
   /*
    * Load schedules belonging to the
@@ -44,7 +52,17 @@ export default function UpcomingSchedule({
       try {
         const data = await getSchedules();
 
-        setSchedules(data);
+        setSchedules(prev => {
+          const merged = new Map(
+            data.map(schedule => [schedule.id, schedule])
+          );
+
+          prev.forEach(schedule => {
+            merged.set(schedule.id, schedule);
+          });
+
+          return Array.from(merged.values());
+        });
       } catch (error) {
         console.error(
           "Failed to load schedules:",
@@ -121,7 +139,7 @@ export default function UpcomingSchedule({
 
     }, {});
 
-  if (loading) {
+  if (loading && !addModalOpen) {
     return (
       <div className="card-elevated p-5 flex flex-col h-full">
         <h3 className="text-base font-700 text-foreground">
@@ -153,7 +171,7 @@ export default function UpcomingSchedule({
         </div>
 
         <button
-          onClick={() => setAddModalOpen(true)}
+          onClick={onOpenAddModal}
           className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
           title="Add time slot"
         >
@@ -287,7 +305,7 @@ export default function UpcomingSchedule({
       </div>
       <AddScheduleModal
         open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={onCloseAddModal}
         onCreated={handleScheduleCreated}
       />
     </div>

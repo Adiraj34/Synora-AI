@@ -2,15 +2,20 @@
 import React, {
   useState,
   useMemo,
-  useEffect
 } from 'react';
+
+import UpdateProgressModal from "../../components/UpdateProgressModal";
 import {
-  getTasks,
   createTask,
   updateTask,
   deleteTask,
   toggleTask,
-} from '@/services/task.service';
+  updateTaskProgress,
+  updateTaskStatus,
+  TaskCreate,
+  Task,
+} from "@/services/task.service";
+import { useTasks } from '@/context/TaskContext';
 import { Plus, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import TaskFiltersBar from './TaskFiltersBar';
@@ -19,56 +24,34 @@ import AddTaskModal from './AddTaskModal';
 import BulkActionBar from './BulkActionBar';
 import TaskStatsRow from './TaskStatsRow';
 
-export type TaskPriority = 'critical' | 'high' | 'medium' | 'low';
-export type TaskStatus = 'todo' | 'inprogress' | 'completed' | 'blocked';
+export type { Task } from '@/services/task.service';
 
-export interface Task {
-  id: number;
-  title: string;
-  description: string | null;
-  priority: 'critical' | 'high' | 'medium' | 'low';
-  status: 'todo' | 'inprogress' | 'completed' | 'blocked';
-  due_date: string | null;
-  tags: string[];
-  estimated_time: string | null;
-  progress: number;
-  project: string | null;
-  completed: boolean;
-  created_at: string | null;
-  updated_at: string | null;
-}
+export type TaskPriority = Task['priority'];
 
+export type TaskStatus = Task['status'];
 
 export default function TaskManagementContent() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-  const loadTasks = async () => {
-    try {
-      const data = await getTasks();
-      setTasks(data);
-    } catch (error) {
-      console.error(
-        "Failed to load tasks:",
-        error
-      );
-      toast.error(
-        "Failed to load tasks"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-  loadTasks();
-}, []);
+  const {
+    tasks,
+    setTasks,
+    loading,
+  } = useTasks();
+
   const [search, setSearch] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterProject, setFilterProject] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('dueDate');
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(
+    new Set()
+  );
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [progressTask, setProgressTask] = useState<Task | null>(null);
+
 
   const projects = useMemo(() => {
   const set = new Set(
@@ -106,6 +89,8 @@ export default function TaskManagementContent() {
       return (a.due_date || "").localeCompare(b.due_date || "");});
   }, [tasks, search, filterPriority, filterStatus, filterProject, sortBy]);
 
+
+
   const handleToggleComplete = async (
     id: number
   ) => {
@@ -137,6 +122,49 @@ export default function TaskManagementContent() {
       );
     }
   };
+
+  const handleProgressUpdate = async (
+  progress: number
+) => {
+  if (!progressTask) {
+    return;
+  }
+
+  try {
+    const updatedTask =
+      await updateTaskProgress(
+        progressTask.id,
+        progress
+      );
+
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === updatedTask.id
+          ? updatedTask
+          : task
+      )
+    );
+
+    setProgressTask(null);
+
+    toast.success(
+      "Progress updated successfully"
+    );
+
+  } catch (error) {
+    console.error(
+      "Failed to update progress:",
+      error
+    );
+
+    toast.error(
+      "Failed to update progress"
+    );
+
+    throw error;
+  }
+};
+
 
   const handleDeleteTask = async (
     id: number
@@ -170,63 +198,67 @@ export default function TaskManagementContent() {
     }
   };
 
-  const handleStatusChange = (
-    id: number,
-    status: TaskStatus
-  ) => {
+  const handleStatusChange = async (
+  id: number,
+  status: TaskStatus
+) => {
+  try {
+    const updatedTask =
+      await updateTaskStatus(
+        id,
+        status
+      );
     setTasks(prev =>
       prev.map(task =>
-        task.id === id
-          ? {
-              ...task,
-              status,
-              completed:
-                status === "completed",
-              progress:
-                status === "completed"
-                  ? 100
-                  : task.progress,
-            }
+        task.id === updatedTask.id
+          ? updatedTask
           : task
       )
     );
-
     toast.success(
       "Task status updated"
     );
-  };
+  } catch (error) {
+    console.error(
+      "Failed to update task status:",
+      error
+    );
+    toast.error(
+      "Failed to update task status"
+    );
+  }
+};
 
-  const handleAddTask = async (taskData: {
-    title: string;
-    description: string;
-    priority: TaskPriority;
-    status: TaskStatus;
-    due_date: string | null;
-    estimated_time: string | null;
-    project: string | null;
-    tags: string[];
-    progress: number;
-  }) => {
-    try {
-      const createdTask = await createTask(taskData);
-      setTasks(prev => [
-        createdTask,
-        ...prev
-      ]);
-      toast.success(
-        `Task "${createdTask.title}" created`
-      );
-      setAddModalOpen(false);
-    } catch (error) {
-      console.error(
-        "Failed to create task:",
-        error
-      );
-      toast.error(
-        "Failed to create task"
-      );
-    }
-  };
+  const handleAddTask = async (
+  taskData: TaskCreate
+) => {
+  try {
+    const createdTask = await createTask(
+      taskData
+    );
+
+    setTasks(prev => [
+      createdTask,
+      ...prev,
+    ]);
+
+    setAddModalOpen(false);
+
+    toast.success(
+      `Task "${createdTask.title}" created`
+    );
+
+  } catch (error) {
+    console.error(
+      "Failed to create task:",
+      error
+    );
+
+    toast.error(
+      "Failed to create task"
+    );
+  }
+};
 
   const handleEditTask = async (taskData: {
     title: string;
@@ -268,57 +300,178 @@ export default function TaskManagementContent() {
     }
   };
 
-  const handleBulkDelete = async () => {
-    const ids = Array.from(selectedIds);
+  
+const handleBulkDelete = async () => {
+  const ids = Array.from(selectedIds);
 
-    if (ids.length === 0) {
-      return;
-    }
-    try {
-      await Promise.all(
-        ids.map(id => deleteTask(id))
-      );
+  if (ids.length === 0 || bulkProcessing) {
+    return;
+  }
 
-      setTasks(prev =>
-        prev.filter(
-          task => !selectedIds.has(task.id)
+  setBulkProcessing(true);
+
+  try {
+    const results = await Promise.allSettled(
+      ids.map(id => deleteTask(id))
+    );
+
+    const successfulIds = new Set<number>();
+    const failedIds = new Set<number>();
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        successfulIds.add(ids[index]);
+      } else {
+        failedIds.add(ids[index]);
+
+        console.error(
+          `Failed to delete task ${ids[index]}:`,
+          result.reason
+        );
+      }
+    });
+
+    setTasks(prev =>
+      prev.filter(
+        task => !successfulIds.has(task.id)
+      )
+    );
+
+    setSelectedIds(prev =>
+      new Set(
+        Array.from(prev).filter(
+          id => !successfulIds.has(id)
         )
-      );
+      )
+    );
 
-      setSelectedIds(new Set());
-
+    if (successfulIds.size > 0) {
       toast.success(
-        `${ids.length} task${
-          ids.length > 1 ? "s" : ""
-        } deleted`
+        `${successfulIds.size} task(s) deleted successfully`
       );
+    }
 
-    } catch (error) {
-      console.error(
-        "Failed to delete tasks:",
-        error
-      );
-
+    if (failedIds.size > 0) {
       toast.error(
-        "Failed to delete selected tasks"
+        `Failed to delete ${failedIds.size} task(s)`
       );
     }
-  };
 
-  const handleBulkStatusChange = (status: TaskStatus) => {
-    const count = selectedIds.size;
-    setTasks(prev => prev.map(t => selectedIds.has(t.id) ? { ...t, status, progress: status === 'completed' ? 100 : t.progress } : t));
-    setSelectedIds(new Set());
-    toast.success(`${count} task${count > 1 ? 's' : ''} marked as ${status}`);
-  };
+  } catch (error) {
+    console.error(
+      'Bulk deletion failed:',
+      error
+    );
 
-  const handleSelectAll = () => {
-    if (selectedIds.size === filteredTasks.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredTasks.map(t => t.id)));
+    toast.error('Bulk deletion failed');
+
+  } finally {
+    setBulkProcessing(false);
+  }
+};
+
+
+
+const handleBulkStatusChange = async (
+  status: TaskStatus
+) => {
+  const ids = Array.from(selectedIds);
+
+  if (ids.length === 0 || bulkProcessing) {
+    return;
+  }
+
+  setBulkProcessing(true);
+
+  try {
+    const results = await Promise.allSettled(
+      ids.map(id =>
+        updateTaskStatus(id, status)
+      )
+    );
+
+    const updatedTasks = new Map<number, Task>();
+    const failedIds = new Set<number>();
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        updatedTasks.set(
+          result.value.id,
+          result.value
+        );
+      } else {
+        failedIds.add(ids[index]);
+
+        console.error(
+          `Failed to update task ${ids[index]}:`,
+          result.reason
+        );
+      }
+    });
+
+    setTasks(prev =>
+      prev.map(task =>
+        updatedTasks.get(task.id) ?? task
+      )
+    );
+
+    setSelectedIds(prev =>
+      new Set(
+        Array.from(prev).filter(
+          id => !updatedTasks.has(id)
+        )
+      )
+    );
+
+    if (updatedTasks.size > 0) {
+      toast.success(
+        `${updatedTasks.size} task(s) marked as ${status}`
+      );
     }
-  };
+
+    if (failedIds.size > 0) {
+      toast.error(
+        `Failed to update ${failedIds.size} task(s)`
+      );
+    }
+
+  } catch (error) {
+    console.error(
+      'Bulk status update failed:',
+      error
+    );
+
+    toast.error('Bulk status update failed');
+
+  } finally {
+    setBulkProcessing(false);
+  }
+};
+
+
+
+const handleSelectAll = () => {
+  setSelectedIds(prev => {
+    const updated = new Set(prev);
+
+    const allVisibleSelected =
+      filteredTasks.length > 0 &&
+      filteredTasks.every(task =>
+        prev.has(task.id)
+      );
+
+    filteredTasks.forEach(task => {
+      if (allVisibleSelected) {
+        updated.delete(task.id);
+      } else {
+        updated.add(task.id);
+      }
+    });
+
+    return updated;
+  });
+};
+
 
   const handleToggleSelect = (id: number) => {
     setSelectedIds(prev => {
@@ -348,7 +501,7 @@ if (loading) {
             Task Management
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {tasks.filter(t => t.status === 'completed').length} of {tasks.length} tasks completed today
+            {tasks.filter(t => t.status === 'completed').length} of {tasks.length} tasks completed
           </p>
         </div>
         <button
@@ -385,8 +538,10 @@ if (loading) {
         onDelete={handleBulkDelete}
         onStatusChange={handleBulkStatusChange}
         onClear={() => setSelectedIds(new Set())}
+        processing={bulkProcessing}
       />
 
+      {/* Task list */}
       {/* Task list */}
       <TaskList
         tasks={filteredTasks}
@@ -396,8 +551,17 @@ if (loading) {
         onToggleComplete={handleToggleComplete}
         onDelete={handleDeleteTask}
         onStatusChange={handleStatusChange}
-        onEdit={(task) => { setEditingTask(task); setAddModalOpen(true); }}
-        allSelected={filteredTasks.length > 0 && selectedIds.size === filteredTasks.length}
+        onEdit={(task) => {
+          setEditingTask(task);
+          setAddModalOpen(true);
+        }}
+        onUpdateProgress={(task) => setProgressTask(task)}
+        allSelected={
+  filteredTasks.length > 0 &&
+  filteredTasks.every(task =>
+    selectedIds.has(task.id)
+  )
+}
       />
 
       {/* Add / Edit modal */}
@@ -407,6 +571,14 @@ if (loading) {
         onSubmit={editingTask ? handleEditTask : handleAddTask}
         editingTask={editingTask}
         existingProjects={projects}
+      />
+
+      <UpdateProgressModal
+        open={progressTask !== null}
+        progress={progressTask?.progress ?? 0}
+        taskTitle={progressTask?.title ?? ""}
+        onClose={() => setProgressTask(null)}
+        onSave={handleProgressUpdate}
       />
     </div>
   );

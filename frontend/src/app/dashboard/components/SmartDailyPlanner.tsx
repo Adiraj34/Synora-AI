@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, {
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import {
   Brain,
   CheckCircle2,
@@ -10,6 +15,7 @@ import {
 import { toast } from "sonner";
 
 import api from "@/lib/api";
+import { useTasks } from "@/context/TaskContext";
 
 interface PlanItem {
   id: string;
@@ -24,42 +30,61 @@ interface PlanItem {
 
 export default function SmartDailyPlan() {
 
-  const [planItems, setPlanItems] = useState<PlanItem[]>([]);
-  const [loading, setLoading] = useState(true);
+const [planItems, setPlanItems] =
+  useState<PlanItem[]>([]);
 
-  useEffect(() => {
+const [loading, setLoading] = useState(true);
 
-    const loadDailyPlan = async () => {
+const [error, setError] =
+  useState<string | null>(null);
 
-      try {
+const { tasks, loading: tasksLoading } = useTasks();
 
-        const response = await api.get<PlanItem[]>(
-          "/daily-plan"
-        );
+const requestId = useRef(0);
 
-        setPlanItems(response.data);
+const loadDailyPlan = useCallback(async () => {
+  const currentRequest = ++requestId.current;
 
-      } catch (error) {
+  setLoading(true);
+  setError(null);
 
-        console.error(
-          "Failed to load daily plan:",
-          error
-        );
+  try {
+    const response = await api.get<PlanItem[]>(
+      "/daily-plan"
+    );
 
-        toast.error(
-          "Failed to load daily plan"
-        );
+    if (currentRequest === requestId.current) {
+      setPlanItems(response.data);
+    }
 
-      } finally {
+  } catch (error) {
+    if (currentRequest === requestId.current) {
+      console.error(
+        "Failed to load daily plan:",
+        error
+      );
 
-        setLoading(false);
+      setError("Failed to load daily plan");
 
-      }
-    };
+      toast.error("Failed to load daily plan");
+    }
 
-    loadDailyPlan();
+  } finally {
+    if (currentRequest === requestId.current) {
+      setLoading(false);
+    }
+  }
+}, []);
 
-  }, []);
+useEffect(() => {
+  if (tasksLoading) return;
+
+  void loadDailyPlan();
+
+  return () => {
+    requestId.current++;
+  };
+}, [tasks, tasksLoading, loadDailyPlan]);
 
   return (
     <div className="card-elevated p-5 flex flex-col h-full">
@@ -84,7 +109,7 @@ export default function SmartDailyPlan() {
           </h3>
 
           <p className="text-xs text-muted-foreground">
-            AI-optimized for today
+            Your personalized daily plan
           </p>
 
         </div>
@@ -105,11 +130,29 @@ export default function SmartDailyPlan() {
         </div>
 
       )}
+{/* Error state */}
 
+{!loading && error && (
+  <div className="flex-1 flex flex-col items-center justify-center gap-3">
+
+    <p className="text-sm text-red-500">
+      {error}
+    </p>
+
+    <button
+      type="button"
+      onClick={() => void loadDailyPlan()}
+      className="text-xs font-600 text-primary"
+    >
+      Try Again
+    </button>
+
+  </div>
+)}
 
       {/* Empty state */}
 
-      {!loading && planItems.length === 0 && (
+      {!loading && !error && planItems.length === 0 && (
 
         <div className="flex-1 flex items-center justify-center">
 
@@ -137,7 +180,7 @@ export default function SmartDailyPlan() {
 
       {/* Timeline */}
 
-      {!loading && planItems.length > 0 && (
+      {!loading && !error && planItems.length > 0 && (
 
         <div className="flex-1 space-y-1 relative">
 
@@ -251,10 +294,15 @@ export default function SmartDailyPlan() {
       <div className="mt-3 pt-3 border-t border-border">
 
         <button
-          className="w-full text-xs font-600 text-primary hover:text-primary/80 transition-colors text-center"
-        >
-          Regenerate plan with AI →
-        </button>
+  type="button"
+  disabled={loading || tasksLoading}
+  onClick={() => void loadDailyPlan()}
+  className="w-full text-xs font-600 text-primary hover:text-primary/80 transition-colors text-center disabled:opacity-50 disabled:cursor-not-allowed"
+>
+  {loading
+    ? "Refreshing plan..."
+    : "Refresh daily plan →"}
+</button>
 
       </div>
 

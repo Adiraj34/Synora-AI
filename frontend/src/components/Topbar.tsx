@@ -2,27 +2,40 @@
 import React, { useState } from 'react';
 import { Menu, Search, Bell, ChevronDown, Sparkles, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { logout } from '@/lib/auth';
 
 
 interface TopbarProps {
   onMobileMenuOpen: () => void;
   sidebarCollapsed: boolean;
+  score: number;
+  userName: string;
+  userEmail: string;
 }
 
 const notifications = [
   { id: 'notif-1', title: 'Habit streak at risk', desc: 'Complete "Morning Meditation" to keep your 14-day streak', time: '5m ago', unread: true, type: 'warning' },
   { id: 'notif-2', title: 'Task deadline approaching', desc: '"Q3 Product Roadmap" is due in 2 hours', time: '12m ago', unread: true, type: 'alert' },
-  { id: 'notif-3', title: 'AI Productivity Score updated', desc: 'Your score increased to 82 — great focus session!', time: '1h ago', unread: false, type: 'success' },
+  { id: 'notif-3', title: 'AI Productivity Score', desc: 'Your current productivity score is available on your dashboard.',time: '1h ago',unread: false,type: 'success'},
   { id: 'notif-4', title: 'Weekly learning goal achieved', desc: 'You hit 12 hours of study this week. Goal: 10h', time: '3h ago', unread: false, type: 'success' },
 ];
 
-export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
+export default function Topbar({
+  onMobileMenuOpen,
+  score,
+  userName,
+  userEmail,
+}: TopbarProps) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const { isDark, toggleTheme } = useTheme();
 
   const unreadCount = notifications.filter(n => n.unread).length;
+  const formattedUserName = userName
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase()) || 'User';
 
   return (
     <header className="h-16 bg-card border-b border-border flex items-center px-4 lg:px-6 gap-4 flex-shrink-0 relative z-20">
@@ -50,7 +63,9 @@ export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
         {/* AI badge */}
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary/8 to-accent/8 border border-primary/15 mr-2">
           <Sparkles size={14} className="text-primary" />
-          <span className="text-xs font-600 text-primary">Score: 82</span>
+          <span className="text-xs font-600 text-primary">
+          Score: {score}
+          </span>
         </div>
 
         {/* Dark mode toggle */}
@@ -115,11 +130,22 @@ export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
             className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-muted transition-colors"
           >
             <div className="w-8 h-8 rounded-full gradient-primary-bg flex items-center justify-center text-white text-sm font-700 flex-shrink-0">
-              AK
+              {userName
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((part) => part[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase() || 'U'}
             </div>
             <div className="hidden sm:block text-left">
-              <p className="text-sm font-600 text-foreground leading-tight">Aryan Kumar</p>
-              <p className="text-xs text-muted-foreground">Pro Plan</p>
+              <p className="text-sm font-600 text-foreground leading-tight">
+                {formattedUserName}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Synora AI User
+              </p>
             </div>
             <ChevronDown size={16} className="text-muted-foreground hidden sm:block" />
           </button>
@@ -127,8 +153,12 @@ export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
           {profileOpen && (
             <div className="absolute right-0 top-full mt-2 w-56 card-elevated animate-scale-in z-50">
               <div className="px-4 py-3 border-b border-border">
-                <p className="font-600 text-sm text-foreground">Aryan Kumar</p>
-                <p className="text-xs text-muted-foreground">aryan.kumar@synoraai.app</p>
+                <p className="font-600 text-sm text-foreground">
+                  {userName}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                { userEmail}
+                </p>
               </div>
               <div className="py-1">
                 {[
@@ -143,7 +173,11 @@ export default function Topbar({ onMobileMenuOpen }: TopbarProps) {
                 ))}
               </div>
               <div className="border-t border-border py-1">
-                <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                >
                   <span>🚪</span>
                   <span>Sign Out</span>
                 </button>

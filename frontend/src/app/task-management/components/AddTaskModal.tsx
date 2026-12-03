@@ -241,12 +241,20 @@ export default function AddTaskModal({ open, onClose, onSubmit, editingTask, exi
               Due date <span className="text-red-500">*</span>
             </label>
             <input
-              id="task-due"
-              type="text"
-              placeholder="e.g. Jul 25, 2026"
-              className="input-field"
-              {...register('dueDate', { required: 'Due date is required' })}
-            />
+
+  id="task-due"
+
+  type="date"
+
+  className="w-full rounded-md border bg-background px-3 py-2"
+
+  {...register("dueDate", {
+
+    required: "Due date is required",
+
+  })}
+
+/>
             {errors.dueDate && <p className="text-xs text-red-500 mt-1.5">{errors.dueDate.message}</p>}
           </div>
 
